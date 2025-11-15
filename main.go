@@ -6,13 +6,13 @@ import (
 
 func main() {
 
-	var answer string = "Левее"
+	var testedYear int = 2100
 
-	if answer == "Налево" || answer == "Левее" {
-		fmt.Println("Нормальные пацаны налево не ходят.")
-	} else if answer == "Ладно" {
-		fmt.Println("Да в прицнипе похуй мне")
+	fmt.Printf("Проверка года на високосность %v\n", testedYear)
+
+	if testedYear%400 == 0 || (testedYear%4 == 0 && testedYear%100 != 0) {
+		fmt.Printf("Год %v является високосным", testedYear)
 	} else {
-		fmt.Println("Иди куда хочешь")
+		fmt.Printf("Год %v не високосный", testedYear)
 	}
 }
