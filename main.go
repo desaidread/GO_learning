@@ -15,61 +15,73 @@ type User struct {
 	scores     []float64
 }
 
-var UsersMap map[string]*User
-
 // //////////////////////////////////////////////////////////////////////////////
 func newUser(name string, secondName string, age int) *User {
 	return &User{
 		name:       name,
 		secondName: secondName,
 		age:        age,
+		scores:     make([]float64, 0),
 	}
 
 }
 
-func createUser() {
-	scanner := bufio.NewScanner(os.Stdin)
-	fmt.Println("Введите данные для нового пользователя в формате: имя, фамилия, возраст")
-	scanner.Scan()
-	dataUser := strings.Fields(scanner.Text())
+func createUser(users map[string]*User, dataUser []string) {
+	if len(dataUser) < 3 {
+		fmt.Println("НЕобходимо три значения: Имя фамилия возраст")
+		return
+	}
 
-	age, err := strconv.Atoi(dataUser[2])
+	name := dataUser[0]
+	secondName := dataUser[1]
+	ageStr := dataUser[2]
+
+	age, err := strconv.Atoi(ageStr)
 	if err != nil {
 		fmt.Println("Ошибка перевода строки в число")
 		return
 	}
 
-	appendUser := newUser(dataUser[0], dataUser[1], age)
-	UsersMap[dataUser[0]] = appendUser
+	if _, exists := users[name]; exists {
+		fmt.Println("Пользователь с таким никнэймом уже существует")
+		return
+	}
+
+	appendUser := newUser(name, secondName, age)
+
+	users[name] = appendUser
 
 }
 
-func avgScores() {
-	scanner := bufio.NewScanner(os.Stdin)
-	fmt.Println("-------------\nВведите имя чьи оценки вы хотите получить\n------------------")
-	scanner.Scan()
-	dataUser := scanner.Text()
+func avgScores(usersMap map[string]*User, args []string) {
+	dataUser := args[0]
 
 	var totalScore float64
-	for _, oneScore := range UsersMap[dataUser].scores {
+	for _, oneScore := range usersMap[dataUser].scores {
 		totalScore += oneScore
 	}
-	length := float64(len(UsersMap[dataUser].scores))
+	length := float64(len(usersMap[dataUser].scores))
 
 	fmt.Println(totalScore/length, "\n\n------------------")
 }
 
-func addScore() {
-	scanner := bufio.NewScanner(os.Stdin)
+func addScore(usersMap map[string]*User, inputData []string) {
+	if len(inputData) < 2 {
+		fmt.Println("Введите имя и оценки через пробел")
+		return
+	}
 
-	fmt.Println("Напишите имя того кому поставить оценку:")
-	scanner.Scan() // Дожидается ввода имени
-	sName := scanner.Text()
+	sName := inputData[0]
 
-	fmt.Println("Введите оценки через пробел")
-	scanner.Scan()
+	user, ok := usersMap[sName]
+	if !ok {
+		fmt.Println("Пользователь не найден в списке")
+		return
+	} else {
+		fmt.Printf("Пользователь %v найден в списке\n", user.name)
+	}
 
-	scoresData := strings.Fields(scanner.Text())
+	scoresData := inputData[1:]
 
 	for _, v := range scoresData {
 		value, err := strconv.ParseFloat(v, 64)
@@ -78,13 +90,17 @@ func addScore() {
 			fmt.Println("Ошибка преобразовани/сканирования")
 		}
 
-		UsersMap[sName].scores = append(UsersMap[sName].scores, value)
+		usersMap[sName].scores = append(usersMap[sName].scores, value)
 	}
-	fmt.Println(UsersMap[sName].scores)
+	fmt.Println(usersMap[sName].scores)
 }
 
-func listUsers() {
-	for i, v := range UsersMap {
+func listUsers(usersMap map[string]*User) {
+	if len(usersMap) == 0 {
+		fmt.Println("Список пользователей пуст")
+		return
+	}
+	for i, v := range usersMap {
 		fmt.Println(i, v.scores)
 	}
 }
@@ -92,18 +108,19 @@ func listUsers() {
 // //////////////////////////////////////////////////////////////////
 func main() {
 	////Инициализация Мапы
-	UsersMap = make(map[string]*User)
+	usersMap := make(map[string]*User)
 
-	UsersMap["Алексей"] = newUser("Алексей", "Павлович", 22)
+	usersMap["Алексей"] = newUser("Алексей", "Павлович", 22)
 
-	UsersMap["Алексей"].scores = append(UsersMap["Алексей"].scores, 2, 4, 6, 7)
+	usersMap["Алексей"].scores = append(usersMap["Алексей"].scores, 2, 4, 6, 7)
+
+	scanner := bufio.NewScanner(os.Stdin)
 
 MainLoop:
 	for {
 
-		scanner := bufio.NewScanner(os.Stdin)
-
 		fmt.Println("Список команд:\n1)add [имя] [оценка]\n2)list - отобразить спиоск студентов и их оценки\n3)avg [имя] - средняя оценка\n4)create-создать пользователя\n5)exit-выход")
+		fmt.Print("> ")
 
 		if ok := scanner.Scan(); !ok {
 			fmt.Println("Ошибка ввода!")
@@ -114,17 +131,22 @@ MainLoop:
 
 		userInput := strings.Fields(text)
 
-		fmt.Println(userInput)
+		if len(userInput) == 0 {
+			continue
+		}
 
-		switch userInput[0] {
+		command := userInput[0]
+		args := userInput[1:]
+
+		switch command {
 		case "create":
-			createUser()
+			createUser(usersMap, args)
 		case "list":
-			listUsers()
+			listUsers(usersMap)
 		case "avg":
-			avgScores()
+			avgScores(usersMap, args)
 		case "add":
-			addScore()
+			addScore(usersMap, args)
 		case "exit":
 			break MainLoop
 
