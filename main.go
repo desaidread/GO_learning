@@ -1,38 +1,59 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
 )
 
-func main() {
-	var n, m int
-	_, err := fmt.Scan(&n, &m)
+func writeJsonData(d any, name string) error {
+	name = name + ".json"
+	jsonbyte, err := json.Marshal(d)
 	if err != nil {
-		fmt.Println("Ошибка скинирования: ", err)
-		return
+		return err
 	}
 
-	dp := make([][]int, n)
-	for i := range dp {
-		dp[i] = make([]int, m)
+	file, err := os.OpenFile(name, os.O_APPEND|os.O_CREATE|os.O_RDWR, 0666)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	_, err = file.Write(jsonbyte)
+	if err != nil {
+		return err
+	}
+	if _, err = file.WriteString("\n"); err != nil {
+		return err
 	}
 
-	dp[0][0] = 1
-	for i := 0; i < n; i++ {
-		for j := 0; j < m; j++ {
-			// Вариант 1: Пришли ходом (2 вниз, 1 вправо).
-			// Значит, предыдущая клетка была (i-2, j-1)
-			if i >= 2 && j >= 1 {
-				dp[i][j] += dp[i-2][j-1]
-			}
+	return nil
+}
 
-			// Вариант 2: Пришли ходом (1 вниз, 2 вправо).
-			// Значит, предыдущая клетка была (i-1, j-2)
-			if i >= 1 && j >= 2 {
-				dp[i][j] += dp[i-1][j-2]
-			}
-		}
+func main() {
+	type user struct {
+		Id   int
+		Name string
 	}
 
-	fmt.Println(dp[n-1][m-1])
+	user1 := user{
+		Id:   1231412,
+		Name: "Alexey",
+	}
+
+	users := make([]user, 0, 3)
+	for i := 0; i < 4; i++ {
+		users = append(users, user1)
+	}
+
+	err := writeJsonData(users, "newfile")
+	if err != nil {
+		exitOnError(err)
+	}
+}
+
+func exitOnError(err error) {
+	if err != nil {
+		fmt.Print(err)
+		os.Exit(1)
+	}
 }
