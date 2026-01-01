@@ -29,6 +29,30 @@ func writeJsonData(d any, name string) error {
 	return nil
 }
 
+func ExtractJson(filename string) (string, error) {
+	file, err := os.ReadFile(filename)
+	if err != nil {
+		return "", err
+	}
+	return string(file), err
+}
+
+func exitOnError(err error) {
+	if err != nil {
+		fmt.Print(err)
+		os.Exit(1)
+	}
+}
+
+func createGoFile(name string, content string) error {
+
+	err := os.WriteFile(name+".go", []byte(content), 0755)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
 func main() {
 	type user struct {
 		Id   int
@@ -49,11 +73,17 @@ func main() {
 	if err != nil {
 		exitOnError(err)
 	}
-}
 
-func exitOnError(err error) {
+	readedData, err := ExtractJson("newfile.json")
 	if err != nil {
-		fmt.Print(err)
-		os.Exit(1)
+		exitOnError(err)
 	}
+	fmt.Println("Прочитанные данные: ", readedData)
+
+	content := `package main
+func main(){
+
+}
+	`
+	createGoFile("newstuff", content)
 }
